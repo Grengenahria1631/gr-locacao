@@ -1,0 +1,2 @@
+// Conexão com o banco Supabase da G.R (a chave "anon" é pública por padrão; a segurança é feita pelas regras do banco).
+window.CFG={url:'https://njsnqnmwbpnxskwimvkz.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qc25xbm13YnBueHNrd2ltdmt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMzk2MDgsImV4cCI6MjExMjYxNTYwOH0.pB1Dgfdf7aQvS4tYYn3rbr3UW3XWVJFoaGXsFfYCc1U',SEFAZ_URL:''};
