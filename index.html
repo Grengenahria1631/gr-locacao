@@ -407,7 +407,7 @@ o.totPrev=o.totPrev??o.total;o.total=tot;o.op=E.op;o.pg=E.pg.forma;o.st='Conclu�
 o.cli={...o.cli,t:E.tel,wpp:E.wpp.trim(),email:E.mail.trim()};
 (o.log=o.log||[]).push({em:now,st:'Concluída',txt:'OS finalizada e assinada no tablet · '+R(tot)+(E.pg.pago?' · pago no ato ('+E.pg.forma+')':''),pct:100,por:(ME&&ME.nome)||''});
 await put('ordens/'+o.id,o);const c=S.cli.find(x=>x.n==o.cli.n);if(c&&(can('cli')||can('cam'))){const nc={...c,t:E.tel||c.t,wpp:E.wpp.trim(),email:E.mail.trim()||c.email};await put('clientes/'+c.id,nc);S.cli=S.cli.map(x=>x.id==c.id?nc:x)}
-audit('Finalizou OS (campo)',o.num+' · '+o.cli.n+' · '+R(tot));ce=null;exEnviar(o.id,true)}
+audit('Finalizou OS (campo)',o.num+' · '+o.cli.n+' · '+R(tot));ce=null;await exMailAuto(o.id,true);exEnviar(o.id,true)}
 
 /* ---- documento final, envio ao cliente ---- */
 const exLink=o=>location.origin+location.pathname.replace(/index\.html$/,'')+'?os='+o.ex.tok;
@@ -434,12 +434,19 @@ function exEnviar(id,novo){const o=S.os.find(x=>x.id==id),ex=o.ex,link=exLink(o)
 const msg='Olá, '+nome+'! Segue a cópia da Ordem de Serviço '+o.num+' da '+S.emp.n+', assinada digitalmente.\nTotal: '+R(ex.total)+'\nAcesse: '+link;
 let w=String(ex.wpp||'').replace(/\D/g,'');if(w&&w.length<=11)w='55'+w;
 const wa=w?'https://wa.me/'+w+'?text='+encodeURIComponent(msg):'https://wa.me/?text='+encodeURIComponent(msg),ml=ex.mail?'mailto:'+encodeURIComponent(ex.mail)+'?subject='+encodeURIComponent('Ordem de Serviço '+o.num+' - '+S.emp.n)+'&body='+encodeURIComponent(msg):'';
-const d=dlg(`<h2 style="margin-top:0">${novo?'✅ Ordem finalizada!':'Enviar ao cliente'}</h2><p style="margin:0 0 6px"><b>${esc(o.num)}</b> · ${esc(o.cli.n)} · <b>${R(ex.total)}</b></p><p style="margin:0 0 12px;font-size:13px;color:var(--mu)">Toque para abrir o WhatsApp ou o e-mail já com a mensagem e o link da OS assinada. Falta só apertar “enviar”.</p>
-<div style="display:grid;gap:8px"><a class="btn" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(wa)}" onclick="exMarca('${id}','wpp')">📲 Enviar por WhatsApp${w?'':' (escolher contato)'}</a>${ml?`<a class="btn" style="text-align:center;text-decoration:none" href="${esc(ml)}" onclick="exMarca('${id}','mail')">✉️ Enviar por e-mail</a>`:''}
+const d=dlg(`<h2 style="margin-top:0">${novo?'✅ Ordem finalizada!':'Enviar ao cliente'}</h2><p style="margin:0 0 6px"><b>${esc(o.num)}</b> · ${esc(o.cli.n)} · <b>${R(ex.total)}</b></p><p style="margin:0 0 12px;font-size:13px;color:var(--mu)">Toque em WhatsApp: a conversa abre com a mensagem e o link da OS assinada. Falta só apertar “enviar”.</p>
+${ex.env&&ex.env.mailAuto?`<p style="margin:0 0 10px;color:#2f855a"><b>✔ E-mail enviado automaticamente para ${esc(ex.mail)}.</b></p>`:''}<div style="display:grid;gap:8px"><a class="btn" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(wa)}" onclick="exMarca('${id}','wpp')">📲 Enviar por WhatsApp${w?'':' (escolher contato)'}</a>${exMailOk(ex.mail)&&typeof sb!=='undefined'&&sb&&!(ex.env&&ex.env.mailAuto)?`<button class="btn" onclick="exMailAuto('${id}').then(k=>{if(k)this.replaceWith(Object.assign(document.createElement('b'),{textContent:'✔ E-mail enviado'}))})">✉️ Enviar e-mail agora (automático)</button>`:''}${ml?`<a class="btn s" style="text-align:center;text-decoration:none" href="${esc(ml)}" onclick="exMarca('${id}','mail')">✉️ Abrir no meu e-mail</a>`:''}
 ${navigator.share?`<button class="btn s" onclick="navigator.share({title:'OS ${esc(o.num)}',text:${esc(JSON.stringify(msg))}}).catch(()=>{})">↗ Compartilhar…</button>`:''}
 <button class="btn s" onclick="navigator.clipboard&&navigator.clipboard.writeText(${esc(JSON.stringify(link))}).then(()=>toast('Link copiado.'))">🔗 Copiar link</button><button class="btn s" onclick="this.closest('.card').parentElement.remove();exDoc('${id}')">🖨️ Imprimir / PDF</button></div>
 <div style="margin-top:12px;text-align:right"><button class="btn s" onclick="this.closest('.card').parentElement.remove();${can('cam')?'vCam()':"go('os')"}">Fechar</button></div>`);
 if(typeof sb==='undefined'||!sb)d.querySelector('p+p').insertAdjacentHTML('afterend','<p style="font-size:12px;color:#b7791f">Atenção: nesta versão de teste o link público não abre para o cliente. Na versão oficial funciona.</p>')}
+const exMailOk=m=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(m||'').trim());
+async function exMailAuto(id,quiet){const o=S.os.find(x=>x.id==id);if(!o||!o.ex||!exMailOk(o.ex.mail))return false;
+if(typeof sb==='undefined'||!sb||!sb.functions)return false;
+try{if(!quiet)toast('Enviando e-mail…');const{data,error}=await sb.functions.invoke('enviar-os',{body:{tok:o.ex.tok,base:location.origin+location.pathname.replace(/index\.html$/,'')}});
+if(error||!data||!data.ok){let m=data&&data.erro||'';try{if(error&&error.context&&error.context.json){const j=await error.context.json();m=j.erro||m}}catch(e){}throw new Error(m||(error&&error.message)||'falha')}
+o.ex.env={...(o.ex.env||{}),mail:new Date().toISOString(),mailAuto:true};delete o.ex.env.mailErr;await put('ordens/'+id,o);toast('✉️ E-mail enviado ao cliente.');return true}
+catch(e){o.ex.env={...(o.ex.env||{}),mailErr:String(e.message||e)};await put('ordens/'+id,o);toast(String(e.message||e)=='nao_configurado'?'E-mail automático ainda não configurado. Use WhatsApp ou o botão de e-mail.':'Não foi possível enviar o e-mail automático. Use WhatsApp.');return false}}
 function exMarca(id,k){const o=S.os.find(x=>x.id==id);o.ex.env={...(o.ex.env||{}),[k]:new Date().toISOString()};put('ordens/'+id,o)}
 function exFatItens(o){return o.ex.lin.flatMap(l=>{const r=[],nm=String(l.n).toUpperCase(),A=(u,q,p)=>{if(exNum(q)>0&&exNum(q)*exNum(p)>0)r.push({d:nm,u,q:exNum(q),p:exNum(p),prev:exNum(q),k:l.n,g:l.g})};A('HORA',l.h,l.vh);A('DIA',l.d,l.vd);A(UL[l.m]||String(QL[l.m]||'UN').toUpperCase(),l.q,l.vu);return r})}
 
