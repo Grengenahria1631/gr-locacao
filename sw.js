@@ -1,4 +1,6 @@
-const C='locmaq-v22',F=['./','index.html','manifest.webmanifest','icons/gr2-192.png','icons/gr2-512.png'];
+const C='locmaq-v24',F=['./','index.html','manifest.webmanifest','icons/gr2-192.png','icons/gr2-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||(u.origin!==location.origin&&!u.hostname.includes('cdn.jsdelivr.net')))return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(C).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))))});
+self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={title:'G.R Locação',body:e.data&&e.data.text()}}e.waitUntil(self.registration.showNotification(d.title||'G.R Locação',{body:d.body||'',icon:'icons/gr2-192.png',badge:'icons/gr2-192.png',tag:d.tag,renotify:true,data:{url:self.registration.scope}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const u=(e.notification.data&&e.notification.data.url)||self.registration.scope;e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if('focus' in c)return c.focus()}return clients.openWindow(u)}))});
