@@ -991,7 +991,7 @@ function mpDemoPos(){const F=S.fro.filter(f=>f.status!='Inativa'),out=[];F.forEa
 function mpAgo(ts){const m=Math.round((Date.now()-new Date(ts))/6e4);return m<1?'agora':m<60?'há '+m+' min':m<1440?'há '+Math.round(m/60)+' h':'há '+Math.round(m/1440)+' dia(s)'}
 function mpIcon(f,p){const old=(Date.now()-new Date(p.ts))>30*6e4,fm=frForma(f),cor=frCor(f);return L.divIcon({className:'mpi',iconSize:[0,0],html:`<div style="opacity:${old?.45:1}">${shapeSvg(fm,cor,26)}<small>${esc(f.nome)}</small></div>`})}
 function mpPop(f,p){const r=frStatus()[f.id]||{},o=r.os;return`<b>${esc(f.nome)}</b><br>${esc(f.tipo)}${f.placa?' · '+esc(f.placa):''}<br>${FST[r.st]||''}${p.vel!=null?' · '+Math.round(p.vel)+' km/h':''}<br><small>Sinal ${mpAgo(p.ts)}</small>${o?`<br>📋 ${esc(o.num)} · ${esc(o.cli.n)}${o.obra&&o.obra.n?'<br>📍 '+esc(o.obra.n):''}${o.ex&&o.ex.op?'<br>👷 '+esc(o.ex.op):''}`:''}`}
-async function mpCarrega(){if(tab!='map'||!mpI)return;let rows=[];try{if(mpDemoOn())rows=mpDemoPos();else{const{data,error}=await sb.rpc('pos_ultimas');if(error)throw error;rows=data||[]}}catch(e){rows=[]}
+async function mpCarrega(){if(!(tab=='map'||(tvOn&&tab=='pnl'))||!mpI)return;let rows=[];try{if(mpDemoOn())rows=mpDemoPos();else{const{data,error}=await sb.rpc('pos_ultimas');if(error)throw error;rows=data||[]}}catch(e){rows=[]}
 mpPos={};rows.forEach(r=>mpPos[r.maq]=r);mpDesenha();mpLegenda();if(mpTrail)mpTrilhas()}
 function mpDesenha(){S.fro.filter(f=>f.status!='Inativa').forEach(f=>{const p=mpPos[f.id];let m=mpMk[f.id];if(!p){if(m){mpI.removeLayer(m);delete mpMk[f.id]}return}
 if(!m){m=mpMk[f.id]=L.marker([p.lat,p.lng],{icon:mpIcon(f,p)}).addTo(mpI);m.bindPopup('');}else{m.setLatLng([p.lat,p.lng]);m.setIcon(mpIcon(f,p))}m.getPopup().setContent(mpPop(f,p))})}
@@ -1346,6 +1346,19 @@ ${real.map(r=>`<circle cx="${X(r[0])}" cy="${Y(r[1])}" r="3" fill="${cor}"><titl
  if(M.mensal>0){const p=Math.min(100,mvEnt/M.mensal*100),ok=mvEnt>=M.mensal;h+=`<div style="margin:10px 0 4px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap"><b>📥 Meta de recebimento no mês: ${R(M.mensal)}</b><b style="color:${ok?'#2f855a':'#b7791f'}">${ok?'🏆 Atingida':'Faltam '+R(rd(M.mensal-mvEnt))}</b></div><div style="background:#e2e8f0;border-radius:6px;height:14px;margin:6px 0"><div style="width:${p.toFixed(1)}%;background:${ok?'#2f855a':cor};height:14px;border-radius:6px"></div></div><small style="color:var(--mu)">Recebido no mês: ${R(mvEnt)} (${p.toFixed(0)}%)</small></div>`}
  return`<div class="card" style="background:#f7fafc;margin:8px 0"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="flex:1;font-size:16px">🎯 Metas</b>${btn}</div>${h}</div>`}
 
+/* ===== MODO TV: frota em cima + mapa ao vivo embaixo (patch41) ===== */
+(()=>{const s=document.createElement('style');s.textContent=`.tvmp{margin-top:10px}.tvmp>#mapa{flex:1 1 100%!important;height:68vh!important;min-height:420px}`;document.head.appendChild(s)})();
+function tvMapOff(){clearInterval(mpTm);try{mpI&&mpI.remove()}catch(e){}mpI=null;mpMk={};mpLay={}}
+async function tvMapIni(){tvMapOff();let ok=true;try{await leaf()}catch(e){ok=false}
+const el=document.getElementById('mapa');if(!el)return;if(!ok){el.innerHTML='<p style="padding:20px;color:#c53030">Mapa indisponível (precisa de internet).</p>';return}
+if(!tvOn||tab!='pnl')return;mpI=L.map('mapa',{zoomControl:true}).setView([-15.61,-56.08],12);mpI._base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mpI);mpSat=false;mpTrail=false;
+await mpCarrega();const pts=Object.values(mpPos);if(pts.length>1){try{mpI.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[50,50],maxZoom:14})}catch(e){}}
+mpTm=setInterval(()=>{if(!(tvOn&&tab=='pnl')){clearInterval(mpTm);return}mpCarrega()},mpDemoOn()?4000:15000)}
+function vPnl(){if(!tvOn){tvMapOff();return vPnl0()}
+const b=document.getElementById('tvb'),el=document.getElementById('mapa');
+if(b&&el&&mpI&&mpI._container===el){b.innerHTML=frotaBoard();return}
+$('#v').innerHTML=`<div id="tvb">${frotaBoard()}</div><div class="mpw tvmp"><div id="mapa"><p style="padding:20px;color:var(--mu)">Carregando o mapa…</p></div></div>`;tvMapIni()}
+
 /* ===== MÓDULOS ERP: Agenda, Orçamentos, Pagamentos, Contas a pagar, Fechamento, Financeiro mensal ===== */
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const mLab=m=>MESES[+m.slice(5,7)-1]+' de '+m.slice(0,4);
@@ -1520,7 +1533,7 @@ function alertas(){const A=[],hj=HJ(),lim=new Date(Date.now()+7*864e5).toISOStri
 S.fro.filter(m=>m.status!='Inativa').forEach(m=>{const[r,x]=rev(m);if(r=='vencida')A.push(['r',`${m.nome}: revisão vencida há ${Math.abs(x)} ${m.med}`]);else if(r=='próxima')A.push(['y',`${m.nome}: revisão em ${x} ${m.med}`]);const d=docSt(m);if(d)A.push([d=='vencido'?'r':'y',`${m.nome}: documentação ${d}`])});
 S.man.filter(m=>m.st=='Agendada'&&(m.data||'')<=lim).forEach(m=>A.push([m.data<hj?'r':'y',`${fN(m.maq)}: ${m.tipo} ${m.data<hj?'atrasada, era':'agendada para'} ${dBR(m.data)}`]));
 S.os.filter(o=>o.fat&&!o.fat.pago&&Date.now()-new Date((o.fat.em||hj)+'T12:00')>30*864e5).forEach(o=>A.push(['y',`Fatura ${o.fat.num} (${o.cli.n}) pendente há mais de 30 dias`]));return A}
-function vPnl(){const mes=HJ().slice(0,7),F=S.os.filter(o=>o.fat),sm=(a,f)=>rd(a.reduce((s,x)=>s+f(x),0)),A=alertas();
+function vPnl0(){const mes=HJ().slice(0,7),F=S.os.filter(o=>o.fat),sm=(a,f)=>rd(a.reduce((s,x)=>s+f(x),0)),A=alertas();
 const aRec=sm(F.filter(o=>!o.fat.pago),o=>o.fat.total),recM=sm(F.filter(o=>o.fat.pago&&(o.fat.pagoEm||'').startsWith(mes)),o=>o.fat.total),manM=sm(S.man.filter(m=>m.st=='Concluída'&&(m.data||'').startsWith(mes)),m=>m.custo);
 $('#v').innerHTML=frotaBoard()+(tvOn?'':`<div class="kp"><div><small>OS em aberto</small><b>${S.os.filter(o=>ativa(o)).length}</b></div><div><small>A receber</small><b>${R(aRec)}</b></div><div><small>Recebido no mês</small><b>${R(recM)}</b></div><div><small>Manutenção no mês</small><b>${R(manM)}</b></div><div><small>Resultado do mês</small><b>${R(rel(mes).res)}</b></div><div><small>Em manutenção</small><b>${S.fro.filter(m=>m.status=='Em manutenção').length} / ${S.fro.length}</b></div></div>
 <div class="card"><h2>Alertas ${A.length?'('+A.length+')':''}</h2>${A.length?A.map(a=>`<div class="al ${a[0]}">${esc(a[1])}</div>`).join(''):'<p style="color:var(--mu);margin:0">Tudo em dia.</p>'}</div>`)}
