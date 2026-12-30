@@ -1349,14 +1349,21 @@ ${real.map(r=>`<circle cx="${X(r[0])}" cy="${Y(r[1])}" r="3" fill="${cor}"><titl
 /* ===== MODO TV: frota em cima + mapa ao vivo embaixo (patch41) ===== */
 (()=>{const s=document.createElement('style');s.textContent=`.tvmp{margin-top:10px}.tvmp>#mapa{flex:1 1 100%!important;height:68vh!important;min-height:420px}`;document.head.appendChild(s)})();
 function tvMapOff(){clearInterval(mpTm);try{mpI&&mpI.remove()}catch(e){}mpI=null;mpMk={};mpLay={}}
+window.addEventListener('resize',()=>{try{mpI&&tvOn&&mpI.invalidateSize()}catch(e){}});
+(()=>{const s=document.createElement('style');s.textContent=`.tvm main#v{max-width:none!important;width:100%!important;padding:6px!important;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.tvm #tvb{flex:0 1 auto;max-height:46vh;overflow:hidden}.tvm #tvb>.card{margin:0;padding:6px 10px}.tvm #tvb h2{font-size:15px!important}.tvm #tvb .btn{padding:3px 10px;font-size:12px}
+.tvm #tvb [style*="font-size:46px"]{font-size:22px!important}.tvm #tvb [style*="min-width:120px"]{padding:4px 6px!important;min-width:90px!important;border-radius:8px!important}.tvm #tvb [style*="min-width:120px"] div+div{margin-top:0!important;font-size:11px!important}
+.tvm #tvb [style*="margin:12px 0"]{display:none!important}.tvm #tvb .card>div{margin-bottom:5px!important}
+.tvm .frt{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.tvm .frc{padding:4px 8px;border-radius:8px}.tvm .frc b{font-size:13px}.tvm .frc small{font-size:10px;margin-top:0;line-height:1.25}.tvm .fst{font-size:10px;padding:1px 6px;margin-top:2px}
+.tvm .tvmp{flex:1 1 0;min-height:0;margin-top:6px}.tvm .tvmp>#mapa{height:100%!important;min-height:0!important}`;document.head.appendChild(s)})();
 async function tvMapIni(){tvMapOff();let ok=true;try{await leaf()}catch(e){ok=false}
 const el=document.getElementById('mapa');if(!el)return;if(!ok){el.innerHTML='<p style="padding:20px;color:#c53030">Mapa indisponível (precisa de internet).</p>';return}
-if(!tvOn||tab!='pnl')return;mpI=L.map('mapa',{zoomControl:true}).setView([-15.61,-56.08],12);mpI._base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mpI);mpSat=false;mpTrail=false;
+if(!tvOn||tab!='pnl')return;mpI=L.map('mapa',{zoomControl:true}).setView([-15.61,-56.08],12);mpI._base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mpI);mpSat=false;mpTrail=false;setTimeout(()=>{try{mpI.invalidateSize()}catch(e){}},300);
 await mpCarrega();const pts=Object.values(mpPos);if(pts.length>1){try{mpI.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[50,50],maxZoom:14})}catch(e){}}
 mpTm=setInterval(()=>{if(!(tvOn&&tab=='pnl')){clearInterval(mpTm);return}mpCarrega()},mpDemoOn()?4000:15000)}
 function vPnl(){if(!tvOn){tvMapOff();return vPnl0()}
 const b=document.getElementById('tvb'),el=document.getElementById('mapa');
-if(b&&el&&mpI&&mpI._container===el){b.innerHTML=frotaBoard();return}
+if(b&&el&&mpI&&mpI._container===el){b.innerHTML=frotaBoard();try{mpI.invalidateSize()}catch(e){}return}
 $('#v').innerHTML=`<div id="tvb">${frotaBoard()}</div><div class="mpw tvmp"><div id="mapa"><p style="padding:20px;color:var(--mu)">Carregando o mapa…</p></div></div>`;tvMapIni()}
 
 /* ===== MÓDULOS ERP: Agenda, Orçamentos, Pagamentos, Contas a pagar, Fechamento, Financeiro mensal ===== */
