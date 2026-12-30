@@ -294,7 +294,7 @@ ${ccPagHtml(o)}<div class="fx">RECEBI(EMOS) DE EMPRESA<br>${esc(c.n)} &nbsp; CON
 prt()}
 
 /* ===== COMPARTILHADO: banco do claude.ai, vários aparelhos ao mesmo tempo ===== */
-const ALLTABS=[['pnl','📊 Painel'],['cam','🛠️ Campo (tablet)'],['agd','📅 Agenda'],['nova','➕ Nova locação'],['os','📋 Ordens de serviço'],['acp','📡 Acompanhamento'],['orc','📝 Orçamentos'],['pag','💵 Contas a receber'],['fat','🧾 Execução e fatura'],['fch','📑 Fechamento'],['cli','👤 Clientes'],['cpg','🧮 Contas a pagar'],['fin','💰 Financeiro'],['cus','💸 Despesas'],['reb','🧾 Reembolsos'],['apv','✅ Aprovações'],['cc','🏢 Centros de custo'],['bnc','🏦 Contas bancárias'],['crt','💳 Cartões de crédito'],['cnc','🔁 Conciliação bancária'],['prd','👷 Produção da equipe'],['map','🗺️ Mapa ao vivo'],['fro','🚜 Frota'],['man','🔧 Manutenção'],['abs','⛽ Abastecimento'],['rel','📈 Relatórios'],['cat','🏷️ Preços e cadastro'],['emp','⚙️ Configurações'],['aud','🛡️ Auditoria'],['usr','👥 Usuários']];
+const ALLTABS=[['pnl','📊 Painel'],['cam','🛠️ Campo (tablet)'],['agd','📅 Agenda'],['nova','➕ Nova locação'],['os','📋 Ordens de serviço'],['acp','📡 Acompanhamento'],['orc','📝 Orçamentos'],['pfn','📊 Painel financeiro'],['pag','💵 Contas a receber'],['fat','🧾 Execução e fatura'],['fch','📑 Fechamento'],['cli','👤 Clientes'],['cpg','🧮 Contas a pagar'],['fin','💰 Financeiro'],['cus','💸 Despesas'],['reb','🧾 Reembolsos'],['apv','✅ Aprovações'],['cc','🏢 Centros de custo'],['bnc','🏦 Contas bancárias'],['crt','💳 Cartões de crédito'],['cnc','🔁 Conciliação bancária'],['prd','👷 Produção da equipe'],['map','🗺️ Mapa ao vivo'],['fro','🚜 Frota'],['man','🔧 Manutenção'],['abs','⛽ Abastecimento'],['rel','📈 Relatórios'],['cat','🏷️ Preços e cadastro'],['emp','⚙️ Configurações'],['aud','🛡️ Auditoria'],['usr','👥 Usuários']];
 let DB=null,UP=null,UID=null,ME=null,PU={},started=false,seenCat=false,rt=null;
 const can=a=>!!ME&&(ME.role=='dono'||((ME.abas||[]).includes(a)&&a!='usr'&&a!='aud'&&a!='apv'));
 const nid=()=>crypto.randomUUID();
@@ -307,7 +307,7 @@ sub('catalogo',a=>{S.cat=a.sort((x,y)=>x.g.localeCompare(y.g)||x.n.localeCompare
 sub('ordens',a=>S.os=a.sort((x,y)=>(y.data||'').localeCompare(x.data||'')));
 sub('clientes',a=>S.cli=a);sub('frota',a=>S.fro=a);sub('manut',a=>{S.manA=a;S.man=a.filter(apvOk);apvNav()});sub('aprovacoes',a=>{S.apr=a;apvNav()});sub('bancos',a=>S.bnc=a);sub('cartoes',a=>S.crt=a);sub('equipe',a=>S.eqp=a);sub('custos',a=>{S.cusA=a;S.cus=a.filter(apvOk);apvNav()});sub('contas',a=>{S.conA=a;S.con=a.filter(apvOk);apvNav()});sub('orcamentos',a=>S.orc=a);sub('reembolsos',a=>{S.reb=a;if(!window.__rbT&&ME&&ME.role=='dono'){window.__rbT=1;const n=a.filter(r=>r.st=='Pendente').length;setTimeout(apvToast,2500)}});
 DB.doc('config/empresa').onSnapshot(d=>{if(d.exists)S.emp={...S.emp,...d.data()};refresh()},()=>{})}
-function go(t){if(!can(t))return;ngSel=null;cuNf=null;if(t!='nova'&&editId){editId=null;draft=[]}tab=t;nav();({pnl:vPnl,nova:vNova,os:vOS,fro:vFro,man:vMan,fat:vFat,fin:vFin,cli:vCli,cus:vCus,reb:vReb,apv:vApv,cc:vCc,bnc:vBnc,cnc:vCnc,prd:vPrd,abs:vAbs,map:vMap,rel:vRel,crt:vCrt,acp:vAcp,cam:vCam,agd:vAgd,orc:vOrc,pag:vPag,cpg:vCpg,fch:vFch,cat:vCat,emp:vEmp,aud:vAud,usr:vUsr})[t]()}
+function go(t){if(!can(t))return;ngSel=null;cuNf=null;if(t!='nova'&&editId){editId=null;draft=[]}tab=t;nav();({pnl:vPnl,nova:vNova,os:vOS,fro:vFro,man:vMan,fat:vFat,fin:vFin,cli:vCli,cus:vCus,reb:vReb,apv:vApv,cc:vCc,bnc:vBnc,cnc:vCnc,prd:vPrd,abs:vAbs,map:vMap,rel:vRel,crt:vCrt,pfn:vPfn,acp:vAcp,cam:vCam,agd:vAgd,orc:vOrc,pag:vPag,cpg:vCpg,fch:vFch,cat:vCat,emp:vEmp,aud:vAud,usr:vUsr})[t]()}
 function wait(m){ME=null;$('#nav').innerHTML='';$('#v').innerHTML=`<div class="card" style="text-align:center"><img src="${LOGO}" style="width:150px;border-radius:12px"><h2>Acesso</h2><p>${m}</p></div>`}
 /* ===== CAMPO (tablet): execução, assinaturas, fotos, finalização e envio ao cliente ===== */
 let ce=null;ML.un=ML.un||'Unidade';QL.un=QL.un||'un';
@@ -773,7 +773,7 @@ return big?`<div class="card cam" style="margin-top:10px"><h2 style="margin:0 0 
 .tvm header,.tvm nav{display:none!important}.tvm #app{grid-template-columns:1fr!important}.tvm #app>main{grid-column:1/-1!important}.tvm .frc b{font-size:20px}.tvm .frc{padding:14px 16px}.tvm main{max-width:none}`;document.head.appendChild(s)})();
 
 /* ---------- menu lateral agrupado ---------- */
-const NG=[['1.0 🏠 Início',['pnl','nova','agd','acp','map']],['2.0 🛠️ Operação',['cam','os','orc','cli','fch']],['3.0 ⛽ Abastecimento',['abs']],['4.0 🚜 Frota',['fro','man']],['5.0 👷 Produção da equipe',['prd']],['6.0 💰 Financeiro',['pag','cpg','fin','fat','cus','reb','apv','cc','bnc','crt','cnc']],['7.0 📈 Relatórios',['rel']],['8.0 ⚙️ Gestão',['cat','emp','aud','usr']]];const ngN=(nm,j)=>nm.split('.')[0]+'.'+(j+1)+' ';
+const NG=[['1.0 🏠 Início',['pnl','nova','agd','acp','map']],['2.0 🛠️ Operação',['cam','os','orc','cli','fch']],['3.0 ⛽ Abastecimento',['abs']],['4.0 🚜 Frota',['fro','man']],['5.0 👷 Produção da equipe',['prd']],['6.0 💰 Financeiro',['pag','cpg','fin','fat','cus','reb','apv','cc','bnc','crt','cnc']],['7.0 📈 Relatórios',['rel']],['8.0 📊 Painel financeiro',['pfn']],['9.0 ⚙️ Gestão',['cat','emp','aud','usr']]];const ngN=(nm,j)=>nm.split('.')[0]+'.'+(j+1)+' ';
 let ngSel=null;
 const ngDe=t=>{const g=NG.find(x=>x[1].includes(t));return g?g[0]:''};
 function ngTog(n){ngSel=(ngSel===null?ngDe(tab):ngSel)==n?'_':n;nav()}
@@ -1263,6 +1263,49 @@ const cpgObj=k=>k=='ab'?abE:mnE;
 async function cpgForm(inp,k){const e=cpgObj(k);e.cpg=e.cpg||[];await cpgSobe(inp,e.cpg,'comprovantes/'+e.id,5);k=='ab'?vAbs():vMan()}
 function cpgFormDel(k,i){const e=cpgObj(k);e.cpg.splice(i,1);k=='ab'?vAbs():vMan()}
 const cpgArea=(e,set)=>{const k=cpgKey(set);return`<div style="margin-top:10px"><label><b>📎 Comprovante do pagamento</b> <small style="color:var(--mu)">(PIX / transferência — opcional, pode anexar depois)</small></label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${(e.cpg||[]).map((u,i)=>`<span style="position:relative"><img src="${esc(u)}" style="height:70px;border-radius:8px;border:1px solid var(--bd)"><button class="btn s d" style="position:absolute;top:-6px;right:-6px;padding:0 6px" onclick="cpgFormDel('${k}',${i})">✕</button></span>`).join('')}<label class="btn s" style="cursor:pointer">📷 Foto<input type="file" accept="image/*" capture="environment" hidden onchange="cpgForm(this,'${k}')"></label><label class="btn s" style="cursor:pointer">🖼️ Galeria<input type="file" accept="image/*" multiple hidden onchange="cpgForm(this,'${k}')"></label></div></div>`};
+
+/* ===== PAINEL FINANCEIRO POR EMPRESA (patch39) ===== */
+let pfM=_h0.slice(0,7),pfExt=null;
+const pfEmp=()=>ccList().filter(c=>c.id=='loc'||c.id=='dis');
+async function pfLoad(){const ini=(S.bnc||[]).map(b=>b.dataIni).filter(Boolean).sort()[0]||'2000-01-01';
+ if(typeof sb!=='undefined'&&sb){try{let all=[],from=0;for(;;){const q=await sb.from('kv').select('id,data').eq('col','extrato').gte('data->>data',ini).range(from,from+999);const r=q.data||[];all=all.concat(r.map(x=>({...x.data,id:x.id})));if(r.length<1000)break;from+=1000}pfExt=all}catch(e){pfExt=S.ext||[]}}else pfExt=S.ext||[]}
+const pfCardEmp=(c,cta)=>{const b=(S.bnc||[]).find(x=>x.id==cta);if(b&&(b.cc=='loc'||b.cc=='dis'))return b.cc;if(cta&&String(cta).startsWith('cc:'))return String(cta).slice(3);return c.cc=='loc'||c.cc=='dis'?c.cc:''};
+function pfMov(k,m){let pago=0,ent=0;const P=(v)=>{pago+=+v||0};
+ (S.con||[]).forEach(c=>{if(c.pago&&mm(c.pagoEm)==m&&(c.cc||'loc')==k)P(c.valor)});
+ (S.cus||[]).forEach(c=>{if((c.cc||'loc')!=k)return;if(c.sit=='pagar'){if(c.pago&&mm(c.pagoEm)==m)P(c.valor)}else if(c.fp!='cartao'&&mm(c.data)==m)P(c.valor);if(c.sit=='receber'&&c.rec&&mm(c.recEm)==m)ent+=+c.valor||0});
+ (S.man||[]).forEach(x=>{if(x.st!='Concluída'||(x.cc||'loc')!=k)return;if(x.sit=='pagar'){if(x.pago&&mm(x.pagoEm)==m)P(x.custo)}else if(x.fp!='cartao'&&mm(x.data)==m)P(x.custo)});
+ (S.crt||[]).forEach(c=>Object.keys(c.pagas||{}).forEach(y=>{const g=c.pagas[y];if(mm(g.em)==m&&pfCardEmp(c,g.cta)==k)P(g.valor)}));
+ S.os.filter(o=>o.st!='Cancelada').forEach(o=>{const d=ccDinF(o);if(d&&mm(d)==m){const s=ccSplit(o);ent+=s[k]||0}});
+ return{pago:rd(pago),ent:rd(ent)}}
+function pfAberto(k){const pg=[],rc=[],H=HJ();
+ (S.con||[]).filter(c=>!c.pago&&(c.cc||'loc')==k).forEach(c=>pg.push({d:c.venc,t:c.desc,v:+c.valor||0,o:c.reb?'Reembolso':'Conta'}));
+ (S.cus||[]).filter(c=>c.sit=='pagar'&&!c.pago&&(c.cc||'loc')==k).forEach(c=>pg.push({d:c.vcto,t:c.descr||c.cat,v:+c.valor||0,o:'Despesa'}));
+ (S.man||[]).filter(x=>x.st=='Concluída'&&x.sit=='pagar'&&!x.pago&&(x.cc||'loc')==k).forEach(x=>pg.push({d:x.vcto,t:(x.tipo=='Abastecimento'?'Abastecimento':x.tipo)+' · '+fN(x.maq),v:+x.custo||0,o:x.tipo=='Abastecimento'?'Abastec.':'Manut.'}));
+ (S.crt||[]).forEach(c=>{Object.values(crtFats(c)).filter(f=>!f.pg&&f.total>0).forEach(f=>{if(pfCardEmp(c,'')==k)pg.push({d:f.venc,t:'Fatura '+c.n+' · '+mLab(f.ym),v:f.total,o:'Cartão'})})});
+ S.os.filter(o=>o.st!='Cancelada'&&o.fat&&!o.fat.pago).forEach(o=>{const s=ccSplit(o);if(s[k])rc.push({d:fvenc(o.fat),t:'Fatura '+(o.fat.num||'')+' · '+((o.cli||{}).n||''),v:s[k],o:'Cliente'})});
+ (S.cus||[]).filter(c=>c.sit=='receber'&&!c.rec&&(c.cc||'loc')==k).forEach(c=>rc.push({d:c.rcVenc,t:(c.descr||c.cat)+(c.rcDe?' · '+c.rcDe:''),v:+c.valor||0,o:'Despesa'}));
+ const so=a=>a.sort((x,y)=>(x.d||'').localeCompare(y.d||''));return{pg:so(pg),rc:so(rc)}}
+const pfSoma=a=>rd(a.reduce((s,x)=>s+x.v,0));
+function pfSaldo(k){const B=(S.bnc||[]).filter(b=>b.cc==k),L=B.map(b=>{const mv=(pfExt||[]).filter(r=>r.conta==b.id&&(!b.dataIni||r.data>=b.dataIni));const ult=mv.map(r=>r.data).sort().pop()||'';return{b,s:rd((+b.saldoIni||0)+mv.reduce((s,r)=>s+(+r.valor||0),0)),ult,iniFut:b.dataIni&&b.dataIni>HJ()}});return{L,tot:rd(L.reduce((s,x)=>s+x.s,0))}}
+function pfMes(n){pfM=mAdd(pfM,n);vPfn()}
+function pfBox(k,nm,cor){const m=pfM,mv=pfMov(k,m),ab=pfAberto(k),H=HJ(),sd=pfSaldo(k),pgM=ab.pg.filter(x=>mm(x.d)==m),rcM=ab.rc.filter(x=>mm(x.d)==m),
+ pgV=ab.pg.filter(x=>x.d&&x.d<H),rcV=ab.rc.filter(x=>x.d&&x.d<H),proj=rd(sd.tot+pfSoma(ab.rc)-pfSoma(ab.pg));
+ const ms=[];for(let i=5;i>=0;i--)ms.push(mAdd(m,-i));const D=ms.map(x=>({m:x,...pfMov(k,x)})),mx=Math.max(1,...D.flatMap(d=>[d.ent,d.pago]));
+ const cats={};const A=(c,v)=>{cats[c]=(cats[c]||0)+(+v||0)};
+ (S.con||[]).forEach(c=>{if(c.pago&&mm(c.pagoEm)==m&&(c.cc||'loc')==k)A(c.cat||'Outros',c.valor)});
+ (S.cus||[]).forEach(c=>{if((c.cc||'loc')!=k)return;if(c.sit=='pagar'?(c.pago&&mm(c.pagoEm)==m):(c.fp!='cartao'&&mm(c.data)==m))A(c.cat||'Outros',c.valor)});
+ (S.man||[]).forEach(x=>{if(x.st!='Concluída'||(x.cc||'loc')!=k)return;if(x.sit=='pagar'?(x.pago&&mm(x.pagoEm)==m):(x.fp!='cartao'&&mm(x.data)==m))A(x.tipo=='Abastecimento'?'Abastecimento':'Manutenção',x.custo)});
+ const CT=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,6),cm=Math.max(1,...CT.map(x=>x[1]));
+ const li=(a,tipo)=>a.slice(0,8).map(x=>`<div class="li"><div><b>${esc(x.t)}</b><small>${x.d?dBR(x.d):'sem data'} · ${x.o}${x.d&&x.d<H?' · <b style="color:#c53030">vencido</b>':''}</small></div><div class="ac"><b style="color:${tipo=='p'?'#c53030':'#2f855a'}">${R(x.v)}</b></div></div>`).join('')||'<p style="color:var(--mu);margin:4px 0">Nada em aberto. ✅</p>';
+ return`<div class="card" style="border-top:6px solid ${cor};padding-top:12px"><h2 style="margin:0 0 8px;color:${cor}">🏢 ${esc(nm)}</h2>
+<div class="kp"><div style="min-width:200px"><small>💰 Saldo na conta hoje</small><b style="font-size:26px;color:${sd.tot<0?'#c53030':'inherit'}">${sd.L.length?R(sd.tot):'—'}</b><small>${sd.L.length?sd.L.map(x=>esc(x.b.n)+(x.iniFut?' (começa em '+dBR(x.b.dataIni)+')':x.ult?' · extrato até '+dBR(x.ult):' · sem extrato importado')).join('<br>'):'Cadastre a conta em Contas bancárias'}</small></div>
+${KP('📌 Saldo previsto',R(proj),proj<0?'#c53030':'','saldo + a receber − a pagar')}${KP('✅ Pago no mês',R(mv.pago))}${KP('⏳ A pagar no mês',R(pfSoma(pgM)),pgM.length?'#b7791f':'')}${KP('💵 Recebido no mês',R(mv.ent))}${KP('📥 A receber no mês',R(pfSoma(rcM)),'#2b6cb0')}${KP('Resultado do mês',R(rd(mv.ent-mv.pago)),mv.ent-mv.pago<0?'#c53030':'#2f855a','recebido − pago')}</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px"><div class="tag ${pgV.length?'r':''}" style="padding:6px 10px">Em aberto a pagar (todos os meses): <b>${R(pfSoma(ab.pg))}</b>${pgV.length?' · vencido '+R(pfSoma(pgV)):''}</div><div class="tag ${rcV.length?'r':''}" style="padding:6px 10px">Em aberto a receber (todos os meses): <b>${R(pfSoma(ab.rc))}</b>${rcV.length?' · atrasado '+R(pfSoma(rcV)):''}</div></div>
+<div class="g" style="align-items:start"><div><h3 style="margin:0 0 6px">Entradas × saídas · 6 meses</h3><div class="lg2"><span><i style="background:var(--ac)"></i>Recebido</span><span><i style="background:#7b8794"></i>Pago</span></div><div class="ch">${D.map(d=>`<div title="${mLab(d.m)}: recebido ${R(d.ent)} · pago ${R(d.pago)}"><div class="bs"><i style="height:${Math.round(d.ent/mx*100)}%;background:var(--ac)"></i><i style="height:${Math.round(d.pago/mx*100)}%;background:#7b8794"></i></div><small>${d.m.slice(5)}/${d.m.slice(2,4)}</small></div>`).join('')}</div></div>
+<div><h3 style="margin:0 0 6px">Onde gastou em ${mLab(m)}</h3>${CT.map(x=>`<div style="margin:4px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(x[0])}</span><b>${R(rd(x[1]))}</b></div><div style="background:#e2e8f0;border-radius:4px;height:8px"><div style="width:${Math.round(x[1]/cm*100)}%;background:${cor};height:8px;border-radius:4px"></div></div></div>`).join('')||'<p style="color:var(--mu)">Sem gastos pagos neste mês.</p>'}</div></div>
+<div class="g" style="align-items:start;margin-top:10px"><div><h3 style="margin:0 0 4px">⏳ Próximos pagamentos</h3>${li(ab.pg,'p')}</div><div><h3 style="margin:0 0 4px">📥 Próximos recebimentos</h3>${li(ab.rc,'r')}</div></div></div>`}
+async function vPfn(){$('#v').innerHTML='<div class="card">Carregando…</div>';await pfLoad();const E=pfEmp(),cores=['#1f4e9c','#b7791f'];
+ $('#v').innerHTML=`<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="margin:0;flex:1">📊 Painel financeiro</h2><button class="btn s" onclick="vPfn()">🔄 Atualizar</button></div><p style="color:var(--mu);font-size:13px;margin:6px 0 0">As duas empresas lado a lado: saldo na conta, o que já foi pago, o que falta pagar e o que falta receber. O saldo vem do saldo inicial da conta mais os extratos importados na Conciliação.</p>${mnav(pfM,'pfMes')}</div>`+E.map((c,i)=>pfBox(c.id,c.n,cores[i%2])).join('')}
 
 /* ===== MÓDULOS ERP: Agenda, Orçamentos, Pagamentos, Contas a pagar, Fechamento, Financeiro mensal ===== */
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
