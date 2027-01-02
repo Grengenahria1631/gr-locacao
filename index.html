@@ -1818,5 +1818,33 @@ const nm=i=>esc(String(i.d||i.n||i.k||i.g||'Item'));
 const bl=Object.keys(sp).filter(k=>sp[k]>0).map(k=>`<div style="border-left:6px solid ${EMPCOR[k]||'#888'};padding:6px 10px;margin:8px 0;background:rgba(0,0,0,.03)"><b style="color:${EMPCOR[k]||'#444'}">🏢 ${esc(ccNome(k))}</b><div style="font-size:13px">${(sum[k]||[]).map(i=>`${nm(i)} · ${i.q} × ${R(i.p)}`).join('<br>')}</div><div style="margin-top:4px"><b>Valor lançado na ${esc(ccNome(k))}: ${R(sp[k])}</b></div></div>`).join('');
 dlg(`<h3 style="margin:0 0 6px">🔀 Ordem ${esc(o.num)} fracionada</h3><p style="font-size:13px;color:var(--mu);margin:0 0 6px">Esta ordem tem itens de mais de uma empresa. Cada empresa recebe só a soma dos seus itens, com o mesmo número da ordem. Máquinas e serviços vão para a GR Locação. Produtos (areia, brita, cascalho, aterro) vão para a GR Distribuidora.</p>${bl}<p style="margin:8px 0 0"><b>Total da ordem: ${R(tot)}</b></p><div style="margin-top:10px"><button class="btn s" onclick="this.closest('.card').parentElement.remove()">Fechar</button></div>`)}
 
+/* ===== COLAR DADOS DO CLIENTE (patch44) ===== */
+function cpfOk(s){s=String(s).replace(/\D/g,'');if(s.length!=11||/^(\d)\1+$/.test(s))return false;const d=n=>{let t=0;for(let i=0;i<n;i++)t+=+s[i]*(n+1-i);const r=t*10%11;return r==10?0:r};return d(9)==+s[9]&&d(10)==+s[10]}
+function cnpjOk(s){s=String(s).replace(/\D/g,'');if(s.length!=14||/^(\d)\1+$/.test(s))return false;const d=n=>{const w=n==12?[5,4,3,2,9,8,7,6,5,4,3,2]:[6,5,4,3,2,9,8,7,6,5,4,3,2];let t=0;for(let i=0;i<n;i++)t+=+s[i]*w[i];const r=t%11;return r<2?0:11-r};return d(12)==+s[12]&&d(13)==+s[13]}
+function cliLer(txt){const o={},T=String(txt||'').replace(/\r/g,'');let rest=T;
+const take=(re,f)=>{const m=rest.match(re);if(m){rest=rest.replace(m[0],' ');return f?f(m):m[0]}return ''};
+o.email=take(/[\w.+-]+@[\w-]+(\.[\w-]+)+/i).toLowerCase();
+const ci=[...T.matchAll(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g)].map(m=>m[0]).find(cnpjOk);
+if(ci){o.d=ci.replace(/\D/g,'').replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5');rest=rest.replace(ci,' ')}
+else{const cp=[...T.matchAll(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g)].map(m=>m[0]).find(cpfOk);if(cp){o.d=cp.replace(/\D/g,'').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4');rest=rest.replace(cp,' ')}else{const mm=T.match(/cpf[^\d]{0,12}([\d.\- ]{11,14})/i);if(mm){o.d=mm[1].trim();o.aviso='CPF/CNPJ com dígitos que não conferem. Confira.'}}}
+const cep=take(/\b\d{5}-?\d{3}\b/);if(cep)o.cep=cep.replace(/^(\d{5})-?(\d{3})$/,'$1-$2');
+const tel=take(/(\+?55\s?)?\(?\b\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}\b/);if(tel)o.t=tel.replace(/^\+?55\s?/,'').trim();
+const L=T.split('\n').map(x=>x.trim()).filter(Boolean),lab=(re)=>{for(const l of L){const m=l.match(re);if(m&&m[1].trim())return m[1].trim()}return ''};
+o.n=lab(/^(?:nome(?:\s+completo)?|raz[ãa]o\s+social|cliente)\s*[:\-–]\s*(.+)$/i);
+if(!o.n){const l=L.find(x=>!/\d/.test(x)&&!/@/.test(x)&&!/^(cpf|cnpj|tel|fone|cel|end|rua|av|bairro|cidade|cep|e-?mail|uf|estado)/i.test(x)&&x.length>3&&!/^(ol[áa]|oi|bom dia|boa tarde|boa noite)/i.test(x));if(l)o.n=l.replace(/[:\-–]\s*$/,'')}
+o.end=lab(/^(?:endere[çc]o|rua|logradouro)\s*[:\-–]\s*(.+)$/i)||(L.find(x=>/^(rua|av\.?|avenida|travessa|rodovia|alameda|estrada|r\.)\s/i.test(x)&&/\d/.test(x))||'');
+o.bairro=lab(/^bairro\s*[:\-–]\s*(.+)$/i);
+let cid=lab(/^cidade\s*[:\-–]\s*(.+)$/i),uf=lab(/^(?:uf|estado)\s*[:\-–]\s*(.+)$/i);
+if(!cid){const m=T.match(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{2,30}?)\s*[-\/,]\s*([A-Z]{2})\b(?!\w)/);if(m){cid=m[1].trim();uf=uf||m[2]}}
+if(cid&&/[-\/]/.test(cid)){const m=cid.match(/^(.+?)\s*[-\/]\s*([A-Za-z]{2})$/);if(m){cid=m[1].trim();uf=uf||m[2]}}
+o.cid=cid;o.uf=(uf||'').slice(0,2).toUpperCase();return o}
+function cliColar(){const t=(document.getElementById('kcola')||{}).value||'';if(!t.trim())return toast('Cole primeiro os dados do cliente.');const o=cliLer(t),s=(k,v)=>{const e=document.getElementById(k);if(e&&v)e.value=v},ach=[];
+s('kn',o.n);s('kd',o.d);s('kt',o.t);s('kmail',o.email);s('kc',o.cep);s('ke',o.end);s('kb',o.bairro);s('kj',o.cid);s('ku',o.uf);
+[['Nome',o.n],['CPF/CNPJ',o.d],['Telefone',o.t],['E-mail',o.email],['CEP',o.cep],['Endereço',o.end],['Bairro',o.bairro],['Cidade',o.cid],['UF',o.uf]].forEach(a=>{if(!a[1])ach.push(a[0])});
+const m=document.getElementById('kcolam');if(m)m.innerHTML=`✅ Campos preenchidos abaixo. Confira antes de cadastrar.${ach.length?' <b>Não encontrei:</b> '+ach.join(', ')+'.':''}${o.aviso?' <b style="color:#c53030">'+o.aviso+'</b>':''}`;
+try{if(o.t)bTel();if(o.cep&&!o.end)bCEP(1)}catch(e){}
+document.getElementById('kn').scrollIntoView({behavior:'smooth',block:'center'})}
+{const _vc=vCli;vCli=function(){_vc();if(edCli)return;const v=document.getElementById('v');if(!v)return;v.insertAdjacentHTML('afterbegin',`<div class="card" style="border-left:6px solid #805ad5"><h2 style="margin:0 0 4px">📥 Colar dados do cliente</h2><p style="color:var(--mu);font-size:13px;margin:0 0 6px">Cole aqui a mensagem que o cliente mandou (nome, CPF, endereço, telefone, e-mail). O sistema separa cada dado e preenche o cadastro para você conferir.</p><textarea id="kcola" rows="5" placeholder="Ex.:&#10;Maria da Silva&#10;CPF 123.456.789-09&#10;Rua das Flores, 120, Jardim Aclimação&#10;Cuiabá - MT, CEP 78000-000&#10;(65) 99999-1234&#10;maria@email.com" style="width:100%"></textarea><div style="margin-top:8px"><button class="btn" onclick="cliColar()">🔍 Ler dados e preencher</button></div><p id="kcolam" style="font-size:13px;margin:8px 0 0"></p></div>`)}}
+
 boot();
 </script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js')}catch(e){}}</script></body></html>
